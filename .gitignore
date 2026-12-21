@@ -1,0 +1,10 @@
+node_modules/
+.env
+.DS_Store
+*.mp4
+demo-stage/frames/
+demo-stage/*.wav
+demo-stage/*.mp3
+video-build/
+forge-judge-edition/node_modules/
+demo-stage/node_modules/

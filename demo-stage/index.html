@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0" />
+  <title>Jira Cloud — PR Staleness &amp; Release Readiness Guard (Atlassian Forge)</title>
+  <style>
+    :root {
+      --ds-surface: #FFFFFF;
+      --ds-surface-sunken: #F7F8F9;
+      --ds-surface-raised: #FFFFFF;
+      --ds-surface-hovered: #F1F2F4;
+      --ds-border: #DCDFE4;
+      --ds-border-subtle: #EBECF0;
+      --ds-border-focused: #388BFF;
+      --ds-text: #172B4D;
+      --ds-text-subtle: #44546F;
+      --ds-text-subtlest: #626F86;
+      --ds-link: #0C66E4;
+      --ds-brand: #0C66E4;
+      --ds-brand-bold: #0055CC;
+      --ds-brand-subtle: #E9F2FF;
+      --ds-success-bold: #1F845A;
+      --ds-success-subtle: #DCFFF1;
+      --ds-danger-bold: #C9372C;
+      --ds-danger-subtle: #FFECEB;
+      --ds-warning-bold: #E2B203;
+      --ds-warning-subtle: #FFF7D6;
+      --ds-warning-text: #172B4D;
+      --ds-neutral-subtle: #091E420F;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+      --font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--ds-text);
+      background: var(--ds-surface);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Jira Cloud Global Nav */
+    .jira-topnav {
+      height: 56px;
+      width: 100%;
+      background: var(--ds-surface);
+      border-bottom: 1px solid var(--ds-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .topnav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .app-switcher-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: var(--ds-text-subtle);
+    }
+
+    .jira-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--ds-text);
+      letter-spacing: -0.01em;
+      margin-right: 10px;
+    }
+
+    .topnav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topnav-link {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ds-text-subtle);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .topnav-link.active {
+      color: var(--ds-brand);
+      background: var(--ds-brand-subtle);
+    }
+
+    .btn-create {
+      margin-left: 8px;
+      background: var(--ds-brand);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 7px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .topnav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .jira-search {
+      width: 280px;
+      height: 34px;
+      border: 1px solid var(--ds-border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 8px;
+      color: var(--ds-text-subtlest);
+      font-size: 13px;
+      background: #FAFBFB;
+    }
+
+    .env-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #E9F2FF;
+      color: #0055CC;
+      border: 1px solid #B5D4FF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .avatar-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #0055CC;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Main Workspace Shell */
+    .workspace {
+      display: grid;
+      grid-template-columns: 264px 1fr;
+      height: calc(1080px - 56px);
+      width: 1920px;
+    }
+
+    /* Left Project Sidebar */
+    .sidebar {
+      background: var(--ds-surface-sunken);
+      border-right: 1px solid var(--ds-border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .project-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 16px;
+      border-bottom: 1px solid var(--ds-border);
+      margin-bottom: 12px;
+    }
+
+    .project-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #0C66E4, #1D7AFC);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .project-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ds-text);
+    }
+
+    .project-sub {
+      font-size: 12px;
+      color: var(--ds-text-subtlest);
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ds-text-subtlest);
+      padding: 10px 12px 6px;
+    }
+
+    .side-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ds-text-subtle);
+      cursor: pointer;
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+      transition: background 0.12s ease;
+    }
+
+    .side-item:hover {
+      background: var(--ds-surface-hovered);
+    }
+
+    .side-item.active {
+      background: var(--ds-brand-subtle);
+      color: var(--ds-brand);
+      font-weight: 600;
+      border-color: #CCE0FF;
+    }
+
+    .side-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .side-badge.red { background: var(--ds-danger-subtle); color: #AE2E24; }
+    .side-badge.green { background: var(--ds-success-subtle); color: #216E4E; }
+    .side-badge.blue { background: #E9F2FF; color: #0055CC; }
+
+    .forge-app-card {
+      background: #FFFFFF;
+      border: 1px solid var(--ds-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+    }
+
+    .forge-app-card-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+
+    .forge-mini-title {
+      font-weight: 700;
+      color: var(--ds-text);
+      font-size: 12.5px;
+      line-height: 1.25;
+    }
+
+    .forge-ari {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ds-text-subtlest);
+      background: var(--ds-surface-sunken);
+      padding: 5px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--ds-border-subtle);
+      word-break: break-all;
+    }
+
+    /* Main Issue Content Grid */
+    .issue-layout {
+      display: grid;
+      grid-template-columns: 1fr 470px;
+      height: 100%;
+      background: var(--ds-surface);
+    }
+
+    .issue-main {
+      padding: 24px 36px 28px;
+      overflow-y: auto;
+      border-right: 1px solid var(--ds-border);
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ds-text-subtle);
+      margin-bottom: 10px;
+    }
+
+    .issue-key-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--ds-text-subtle);
+    }
+
+    .story-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: #22A06B;
+      color: #fff;
+      display: inline-grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .issue-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--ds-text);
+      letter-spacing: -0.015em;
+      line-height: 1.28;
+      margin-bottom: 16px;
+    }
+
+    /* Jira Action Buttons Bar */
+    .issue-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .jira-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ds-neutral-subtle);
+      color: var(--ds-text);
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .jira-action-btn.forge-active {
+      background: var(--ds-brand-subtle);
+      color: var(--ds-brand);
+      border-color: #85B8FF;
+      font-weight: 600;
+    }
+
+    .section-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ds-text);
+      margin-bottom: 8px;
+    }
+
+    .description-box {
+      background: #FAFBFB;
+      border: 1px solid var(--ds-border-subtle);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ds-text);
+      margin-bottom: 20px;
+    }
+
+    .description-box p + p {
+      margin-top: 8px;
+    }
+
+    .adf-pr-link {
+      color: var(--ds-link);
+      text-decoration: none;
+      font-weight: 500;
+      background: #E9F2FF;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    /* ==========================================================================
+       AUTHENTIC FORGE UI KIT 2 (jira:issuePanel — render: native)
+       Matches src/frontend/index.jsx 100% verbatim
+       ========================================================================== */
+    .forge-panel-shell {
+      border: 1.5px solid #B5D4FF;
+      border-radius: 8px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(9, 30, 66, 0.06);
+      margin-bottom: 20px;
+      overflow: hidden;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .forge-panel-shell.highlight-ring {
+      border-color: #0C66E4;
+      box-shadow: 0 0 0 4px rgba(12, 102, 228, 0.18), 0 8px 24px rgba(9, 30, 66, 0.12);
+    }
+
+    .forge-panel-chrome {
+      background: #F4F8FF;
+      border-bottom: 1px solid #DCEAFE;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .forge-panel-chrome-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #172B4D;
+    }
+
+    .forge-runtime-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0055CC;
+      background: #E9F2FF;
+      border: 1px solid #CCE0FF;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .forge-uikit-root {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .uikit-inline-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .uikit-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .uikit-inline-150 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .uikit-h4 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ds-text);
+      letter-spacing: -0.01em;
+    }
+
+    /* @forge/react Lozenge */
+    .uikit-lozenge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 16px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .uikit-lozenge.default {
+      background: #091E420F;
+      color: #44546F;
+    }
+
+    .uikit-lozenge.success-bold {
+      background: var(--ds-success-bold);
+      color: #FFFFFF;
+    }
+
+    .uikit-lozenge.removed-bold {
+      background: var(--ds-danger-bold);
+      color: #FFFFFF;
+    }
+
+    .uikit-lozenge.moved-bold {
+      background: var(--ds-warning-bold);
+      color: var(--ds-warning-text);
+    }
+
+    .uikit-lozenge.inprogress-bold {
+      background: var(--ds-brand);
+      color: #FFFFFF;
+    }
+
+    /* @forge/react Button */
+    .uikit-btn {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .uikit-btn.subtle {
+      background: transparent;
+      color: var(--ds-text-subtle);
+    }
+
+    .uikit-btn.subtle:hover, .uikit-btn.subtle.active-btn {
+      background: #091E420F;
+      color: var(--ds-text);
+    }
+
+    .uikit-btn.primary {
+      background: var(--ds-brand);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .uikit-btn.primary:hover {
+      background: var(--ds-brand-bold);
+    }
+
+    /* @forge/react Token Box */
+    .uikit-token-box {
+      background: #F7F8F9;
+      border: 1px solid var(--ds-border);
+      border-radius: 6px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .uikit-textfield {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 2px solid var(--ds-border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ds-text);
+      background: #FFFFFF;
+      outline: none;
+    }
+
+    .uikit-textfield:focus, .uikit-textfield.focused {
+      border-color: var(--ds-border-focused);
+    }
+
+    /* @forge/react PR Row Box */
+    .uikit-pr-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .uikit-pr-box {
+      padding: 11px 14px;
+      border: 1px solid var(--ds-border-subtle);
+      border-radius: 6px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .uikit-pr-box.focused-row {
+      border-color: #0C66E4;
+      background: #F8FBFF;
+      box-shadow: 0 0 0 3px rgba(12, 102, 228, 0.14);
+    }
+
+    .uikit-link {
+      color: var(--ds-link);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .uikit-link:hover {
+      text-decoration: underline;
+    }
+
+    .uikit-meta-text {
+      font-size: 12.5px;
+      color: var(--ds-text-subtle);
+    }
+
+    /* @forge/react Badge */
+    .uikit-badge {
+      display: inline-flex;
+      align-items: center;
+      background: #091E420F;
+      color: var(--ds-text);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-mono);
+    }
+
+    /* @forge/react Spinner */
+    .uikit-spinner-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 4px;
+      color: var(--ds-text-subtle);
+      font-size: 14px;
+    }
+
+    .uikit-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid #DCDFE4;
+      border-top-color: #0C66E4;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* @forge/react SectionMessage (Warning — Marketplace License) */
+    .uikit-section-message {
+      background: var(--ds-warning-subtle);
+      border-left: 4px solid #E2B203;
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .uikit-section-message-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ds-text);
+      margin-bottom: 4px;
+    }
+
+    .uikit-section-message-body {
+      font-size: 13.5px;
+      color: var(--ds-text);
+      line-height: 1.45;
+    }
+
+    /* Jira Comments Section */
+    .comments-box {
+      margin-top: 8px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--ds-border-subtle);
+    }
+
+    .comment-body {
+      flex: 1;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .comment-author {
+      font-weight: 600;
+      color: var(--ds-text);
+      margin-right: 8px;
+    }
+
+    .comment-time {
+      font-size: 12px;
+      color: var(--ds-text-subtlest);
+    }
+
+    .comment-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Right Details Column */
+    .issue-right {
+      padding: 24px 26px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .jira-status-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: none;
+    }
+
+    .jira-status-select.inreview {
+      background: #0C66E4;
+      color: #FFFFFF;
+    }
+
+    .jira-status-select.ready {
+      background: #1F845A;
+      color: #FFFFFF;
+    }
+
+    .details-card {
+      border: 1px solid var(--ds-border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .details-card-header {
+      padding: 11px 14px;
+      background: #FAFBFB;
+      border-bottom: 1px solid var(--ds-border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ds-text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .details-grid {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 138px 1fr;
+      row-gap: 11px;
+      column-gap: 10px;
+      font-size: 13px;
+      align-items: center;
+    }
+
+    .detail-key {
+      color: var(--ds-text-subtle);
+      font-weight: 500;
+    }
+
+    .detail-val {
+      color: var(--ds-text);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Architecture & Marketplace View */
+    .arch-view {
+      display: none;
+      padding: 28px 34px;
+      background: #F7F8F9;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .arch-view.visible {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 505px 1fr 425px;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .arch-card {
+      background: #FFFFFF;
+      border: 1px solid var(--ds-border);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 4px rgba(9, 30, 66, 0.05);
+    }
+
+    .arch-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ds-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .code-pre {
+      background: #091E42;
+      color: #E9F2FF;
+      font-family: var(--font-mono);
+      font-size: 10.4px;
+      line-height: 1.56;
+      padding: 14px 15px;
+      border-radius: 6px;
+      white-space: pre;
+      overflow: hidden;
+    }
+
+    .code-kw { color: #79F2C0; }
+    .code-str { color: #FFE380; }
+    .code-num { color: #B3D4FF; }
+
+    .flow-step {
+      background: #F7F8F9;
+      border: 1px solid var(--ds-border);
+      border-radius: 6px;
+      padding: 11px 14px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+
+    .flow-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0C66E4;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ==========================================================================
+       VIDEO DIRECTOR OVERLAYS (Title Card, Lower Third, Cursor & Click Ripple)
+       ========================================================================== */
+    .title-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 22% 20%, #0C66E4 0%, #091E42 52%, #051126 100%);
+      color: #FFFFFF;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 130px;
+    }
+
+    .title-overlay.visible {
+      display: flex;
+    }
+
+    .title-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      width: fit-content;
+      margin-bottom: 26px;
+      color: #B3D4FF;
+    }
+
+    .title-h1 {
+      font-size: 58px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      max-width: 1320px;
+      margin-bottom: 20px;
+    }
+
+    .title-sub {
+      font-size: 24px;
+      line-height: 1.45;
+      color: #DCEAFE;
+      max-width: 1120px;
+      margin-bottom: 38px;
+      font-weight: 400;
+    }
+
+    .title-pills {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .title-pill {
+      background: rgba(9, 30, 66, 0.65);
+      border: 1px solid rgba(133, 184, 255, 0.35);
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+    }
+
+    .lower-third {
+      position: fixed;
+      left: 288px;
+      bottom: 24px;
+      z-index: 60;
+      background: rgba(9, 30, 66, 0.94);
+      color: #FFFFFF;
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(133, 184, 255, 0.35);
+      box-shadow: 0 8px 24px rgba(9, 30, 66, 0.25);
+      display: none;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lower-third.visible {
+      display: flex;
+    }
+
+    .lt-step {
+      background: #0C66E4;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .lt-text {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+    }
+
+    .director-cursor {
+      position: fixed;
+      left: 960px;
+      top: 540px;
+      width: 28px;
+      height: 28px;
+      z-index: 90;
+      pointer-events: none;
+      display: none;
+      filter: drop-shadow(0 3px 6px rgba(9, 30, 66, 0.35));
+    }
+
+    .director-cursor.visible {
+      display: block;
+    }
+
+    .click-ripple {
+      position: fixed;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #0C66E4;
+      background: rgba(12, 102, 228, 0.2);
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 89;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Jira Cloud Navigation -->
+  <header class="jira-topnav">
+    <div class="topnav-left">
+      <div class="app-switcher-btn" aria-label="App switcher">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+          <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+          <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+        </svg>
+      </div>
+      <div class="jira-brand">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+          <path d="M29.4 14.8L17.2 2.6L16 1.4L6.7 10.7L2.6 14.8C2.1 15.3 2.1 16.2 2.6 16.7L11 25.1L16 30.1L25.3 20.8L25.5 20.6L29.4 16.7C29.9 16.2 29.9 15.3 29.4 14.8ZM16 20.5L11.3 15.8L16 11.1L20.7 15.8L16 20.5Z" fill="#0C66E4"/>
+        </svg>
+        <span>Jira</span>
+      </div>
+      <nav class="topnav-links">
+        <div class="topnav-link">Your work</div>
+        <div class="topnav-link active">Projects ▾</div>
+        <div class="topnav-link">Filters ▾</div>
+        <div class="topnav-link">Dashboards ▾</div>
+        <div class="topnav-link">Teams ▾</div>
+        <div class="topnav-link" id="nav-arch-btn" onclick="selectScenario('ARCH')">Apps &amp; Forge Spec ▾</div>
+      </nav>
+      <button class="btn-create">Create</button>
+    </div>
+
+    <div class="topnav-right">
+      <div class="env-pill">
+        <span>●</span>
+        <span>Atlassian Forge Production · nodejs22.x</span>
+      </div>
+      <div class="jira-search">
+        <span>⌕</span>
+        <span>Search Jira issues &amp; releases...</span>
+      </div>
+      <div class="avatar-circle" title="Yashveer Shukla (ODIN Systems)">YS</div>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Project Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="project-header">
+          <div class="project-icon">OP</div>
+          <div>
+            <div class="project-title">ODIN Payment Core</div>
+            <div class="project-sub">Software project · v2.14.0-rc1</div>
+          </div>
+        </div>
+
+        <div class="nav-group-label">Release Queue (Live Demo)</div>
+        <div class="side-item active" id="nav-pay-418" onclick="selectScenario('PAY-418')">
+          <span>PAY-418 · Multi-PR Cutover</span>
+          <span class="side-badge red" id="nav-badge-418">3 Blocking</span>
+        </div>
+        <div class="side-item" id="nav-pay-419" onclick="selectScenario('PAY-419')">
+          <span>PAY-419 · Private Repo HSM</span>
+          <span class="side-badge red" id="nav-badge-419">Vault PAT</span>
+        </div>
+        <div class="side-item" id="nav-pay-422" onclick="selectScenario('PAY-418-GREEN')">
+          <span>PAY-418 · Rebased &amp; Ready</span>
+          <span class="side-badge green">Ready</span>
+        </div>
+        <div class="side-item" id="nav-arch-side" onclick="selectScenario('ARCH')">
+          <span>Forge Manifest &amp; Licensing</span>
+          <span class="side-badge blue">Spec</span>
+        </div>
+
+        <div class="nav-group-label" style="margin-top:10px;">Planning &amp; Delivery</div>
+        <div class="side-item"><span>Active sprints · Sprint 42</span></div>
+        <div class="side-item"><span>Releases · v2.14.0-rc1</span></div>
+        <div class="side-item"><span>Issues and filters</span></div>
+      </div>
+
+      <!-- Installed Forge App Metadata Card -->
+      <div class="forge-app-card">
+        <div class="forge-app-card-head">
+          <svg width="32" height="32" viewBox="0 0 144 144" fill="none">
+            <rect width="144" height="144" rx="30" fill="#1C3A6B"/>
+            <circle cx="48" cy="36" r="14" stroke="#E6F0FF" stroke-width="10"/>
+            <circle cx="48" cy="108" r="14" stroke="#E6F0FF" stroke-width="10"/>
+            <path d="M48 50V94M48 58H86C91.5 58 96 62.5 96 68V82" stroke="#E6F0FF" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="98" cy="96" r="28" fill="#14A46D"/>
+            <path d="M86 96L94 104L111 87" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <div class="forge-mini-title">PR Staleness &amp; Release Readiness Guard</div>
+            <div style="font-size:11px;color:#1F845A;font-weight:700;">✓ Marketplace Submitted · v1.0.0</div>
+          </div>
+        </div>
+        <div class="forge-ari">ari:cloud:ecosystem::app/2f990dd4-dfa4-4188-a37e-29d93ab6d28e</div>
+      </div>
+    </aside>
+
+    <!-- Standard Jira Issue Split View -->
+    <main class="issue-layout" id="issue-view-container">
+      <!-- Left Issue Column -->
+      <section class="issue-main">
+        <div class="breadcrumbs">
+          <span>Projects</span><span>/</span>
+          <span>ODIN Payment Core</span><span>/</span>
+          <span class="issue-key-tag"><span class="story-icon">✓</span> <span id="crumb-key">PAY-418</span></span>
+        </div>
+
+        <h1 class="issue-title" id="issue-summary">
+          Q4 Multi-Currency Settlement Cutover &amp; Webhook Idempotency Lock
+        </h1>
+
+        <div class="issue-actions">
+          <button class="jira-action-btn">📎 Attach</button>
+          <button class="jira-action-btn">⑂ Create subtask</button>
+          <button class="jira-action-btn">🔗 Link issue</button>
+          <button class="jira-action-btn forge-active">
+            <span>🛡️</span>
+            <span>PR Staleness &amp; Release Readiness Guard</span>
+          </button>
+        </div>
+
+        <div class="section-label">Description</div>
+        <div class="description-box" id="issue-description">
+          <!-- Populated dynamically per issue -->
+        </div>
+
+        <!-- ==================================================================
+             NATIVE FORGE ISSUE PANEL (jira:issuePanel — pr-release-readiness-panel)
+             ================================================================== -->
+        <div class="forge-panel-shell" id="forge-panel-shell">
+          <div class="forge-panel-chrome">
+            <div class="forge-panel-chrome-left">
+              <svg width="20" height="20" viewBox="0 0 144 144" fill="none">
+                <rect width="144" height="144" rx="30" fill="#1C3A6B"/>
+                <circle cx="48" cy="36" r="14" stroke="#E6F0FF" stroke-width="11"/>
+                <circle cx="48" cy="108" r="14" stroke="#E6F0FF" stroke-width="11"/>
+                <path d="M48 50V94M48 58H86C91.5 58 96 62.5 96 68V82" stroke="#E6F0FF" stroke-width="11" stroke-linecap="round"/>
+                <circle cx="98" cy="96" r="28" fill="#14A46D"/>
+                <path d="M86 96L94 104L111 87" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>PR Staleness &amp; Release Readiness Guard</span>
+            </div>
+            <span class="forge-runtime-tag">@forge/react Native UI Kit · jira:issuePanel</span>
+          </div>
+
+          <div class="forge-uikit-root" id="forge-uikit-root">
+            <!-- Rendered dynamically matching src/frontend/index.jsx -->
+          </div>
+        </div>
+
+        <!-- Jira Activity / Comments -->
+        <div class="comments-box">
+          <div class="section-label">Activity · Comments</div>
+          <div id="issue-comments"></div>
+        </div>
+      </section>
+
+      <!-- Right Jira Details Column -->
+      <aside class="issue-right">
+        <div class="status-row">
+          <button class="jira-status-select inreview" id="jira-status-btn" onclick="toggleJiraStatus()">
+            <span id="jira-status-label">IN RELEASE REVIEW</span>
+            <span>▾</span>
+          </button>
+          <span style="font-size:12.5px;color:var(--ds-text-subtlest);" id="status-hint-text">
+            Guarded by Forge Release Panel
+          </span>
+        </div>
+
+        <div class="details-card">
+          <div class="details-card-header">
+            <span>Details</span>
+            <span>▾</span>
+          </div>
+          <div class="details-grid">
+            <div class="detail-key">Assignee</div>
+            <div class="detail-val"><span class="avatar-circle" style="width:22px;height:22px;font-size:10px;">YS</span> Yashveer Shukla</div>
+
+            <div class="detail-key">Reporter</div>
+            <div class="detail-val"><span class="avatar-circle" style="width:22px;height:22px;font-size:10px;background:#1F845A;">AS</span> Ananya Sharma</div>
+
+            <div class="detail-key">Priority</div>
+            <div class="detail-val" style="color:#C9372C;font-weight:700;">▲ Highest (Release Cut)</div>
+
+            <div class="detail-key">Fix versions</div>
+            <div class="detail-val"><span class="uikit-badge">v2.14.0-rc1</span></div>
+
+            <div class="detail-key">Sprint</div>
+            <div class="detail-val">Core Payment Sprint 42</div>
+
+            <div class="detail-key">ADF Context Scan</div>
+            <div class="detail-val"><span id="detail-pr-count" style="color:#0055CC;font-weight:600;">4 GitHub PRs discovered</span></div>
+
+            <div class="detail-key">Secret Storage</div>
+            <div class="detail-val"><span id="detail-kvs-state" class="uikit-badge">@forge/kvs Encrypted</span></div>
+
+            <div class="detail-key">Data Egress</div>
+            <div class="detail-val" style="font-size:12px;color:#1F845A;font-weight:600;">✓ Runs 100% on Atlassian</div>
+          </div>
+        </div>
+
+        <div class="details-card">
+          <div class="details-card-header">
+            <span>Release Gate Context Policy</span>
+          </div>
+          <div style="padding:12px 14px;font-size:12.5px;color:var(--ds-text-subtle);display:flex;flex-direction:column;gap:8px;line-height:1.45;">
+            <div><strong>1. Auto-Discovery:</strong> Extracts up to 8 unique GitHub PR URLs across Jira ADF <code>description</code> &amp; <code>comment</code> threads.</div>
+            <div><strong>2. Merge Conflict Block:</strong> Flags <code>MERGE CONFLICT</code> when GitHub reports <code>mergeable === false</code> or <code>dirty</code>.</div>
+            <div><strong>3. 48h Staleness Guard:</strong> Flags <code>STALE (&gt;=48h)</code> on open PRs lacking fresh review or commits.</div>
+            <div><strong>4. Draft &amp; Private Vault:</strong> Blocks unmerged <code>DRAFT</code> PRs &amp; stores optional read-only PATs via <code>kvs.setSecret('github_pat')</code>.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Architecture, Manifest & Marketplace Licensing Inspector -->
+    <section class="arch-view" id="arch-view-container">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#0055CC;text-transform:uppercase;letter-spacing:0.05em;">Codegeist 2026 · Apps for Software Teams + Best Marketplace Published App</div>
+          <h2 style="font-size:26px;font-weight:700;color:var(--ds-text);margin-top:2px;">Atlassian Forge Serverless Architecture &amp; Marketplace Standard Licensing</h2>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="uikit-btn primary" id="btn-toggle-license" onclick="toggleLicensePreview()">Toggle Unlicensed Trial Banner</button>
+          <button class="uikit-btn subtle" style="background:#fff;border:1px solid var(--ds-border);" onclick="selectScenario('PAY-418')">← Back to Jira Issue View</button>
+        </div>
+      </div>
+
+      <div class="arch-grid">
+        <!-- Column 1: Real manifest.yml -->
+        <div class="arch-card">
+          <h3><span>manifest.yml (Production Deployed)</span> <span class="uikit-lozenge success-bold">FORGE LINT 0 ERRORS</span></h3>
+          <div class="code-pre"><span class="code-kw">modules:</span>
+  <span class="code-kw">jira:issuePanel:</span>
+    - <span class="code-kw">key:</span> <span class="code-str">pr-release-readiness-panel</span>
+      <span class="code-kw">resource:</span> <span class="code-str">main</span>
+      <span class="code-kw">resolver:</span>
+        <span class="code-kw">function:</span> <span class="code-str">resolver</span>
+      <span class="code-kw">render:</span> <span class="code-str">native</span>
+      <span class="code-kw">title:</span> <span class="code-str">PR Staleness &amp; Release Readiness Guard</span>
+  <span class="code-kw">function:</span>
+    - <span class="code-kw">key:</span> <span class="code-str">resolver</span>
+      <span class="code-kw">handler:</span> <span class="code-str">index.handler</span>
+<span class="code-kw">permissions:</span>
+  <span class="code-kw">scopes:</span>
+    - <span class="code-str">read:jira-work</span>
+    - <span class="code-str">storage:app</span>
+  <span class="code-kw">external:</span>
+    <span class="code-kw">fetch:</span>
+      <span class="code-kw">backend:</span>
+        - <span class="code-kw">address:</span> <span class="code-str">api.github.com</span>
+<span class="code-kw">app:</span>
+  <span class="code-kw">runtime:</span>
+    <span class="code-kw">name:</span> <span class="code-str">nodejs22.x</span>
+  <span class="code-kw">licensing:</span>
+    <span class="code-kw">enabled:</span> <span class="code-num">true</span>
+  <span class="code-kw">id:</span> <span class="code-str">ari:cloud:ecosystem::app/2f990dd4-dfa4-4188-a37e-29d93ab6d28e</span></div>
+          <div style="font-size:12.5px;color:var(--ds-text-subtle);line-height:1.45;">
+            <strong>Zero External Servers:</strong> Runs 100% inside Atlassian's managed Node 22 runtime. Zero customer PII, Jira text, or GitHub source code is persisted outside Atlassian Cloud.
+          </div>
+        </div>
+
+        <!-- Column 2: Marketplace Licensing & Security Flow -->
+        <div class="arch-card">
+          <h3><span>Marketplace Licensing &amp; Encrypted Vault</span> <span class="uikit-lozenge inprogress-bold">STANDARD BILLING</span></h3>
+
+          <div id="license-preview-box">
+            <div class="uikit-section-message">
+              <div style="font-size:18px;">⚠️</div>
+              <div>
+                <div class="uikit-section-message-title">Active Marketplace License Required</div>
+                <div class="uikit-section-message-body">
+                  Start a free 30-day trial of PR Staleness &amp; Release Readiness Guard in Atlassian Administration to unlock automated PR merge-conflict &amp; 48h staleness checks.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-num">1</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>Native License Enforcement (<code>req.context.license.isActive</code>):</strong> Built-in Atlassian Marketplace Standard Billing — <strong>$0/mo up to 10 seats</strong> for instant team adoption, scaling seamlessly at <strong>$1.50/user/mo</strong> for enterprise Jira sites.
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-num">2</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>Jira REST v3 ADF Parser:</strong> Calls <code>api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment`)</code> to extract &amp; deduplicate multi-repo PR URLs.
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-num">3</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>Tenant-Isolated Secret Vault (<code>@forge/kvs</code>):</strong> Optional fine-grained GitHub tokens are encrypted via <code>kvs.setSecret('github_pat', token)</code> and deleted cleanly when cleared.
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: 1-Click Judge Testing Instructions -->
+        <div class="arch-card">
+          <h3><span>Judge 60-Second Install &amp; Test Flow</span> <span class="uikit-lozenge success-bold">ZERO CONFIG</span></h3>
+
+          <div class="flow-step">
+            <div class="flow-num">A</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>1-Click Forge Sharing Link:</strong> Open the Forge Developer Console installation link and select any Jira Cloud test site. Click <strong>Install App</strong> (scopes: <code>read:jira-work</code>, <code>storage:app</code>).
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-num">B</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>Zero-Token Public PR Audit:</strong> Open any Jira issue, click <strong>PR Staleness &amp; Release Readiness Guard</strong>, and paste any public GitHub PR URL (<code>https://github.com/org/repo/pull/123</code>) in the description or a comment.
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <div class="flow-num">C</div>
+            <div style="font-size:13px;line-height:1.45;">
+              <strong>Verify Live Verdict &amp; Private Vault:</strong> Click <strong>Refresh</strong> to inspect live merge conflicts, 48h+ staleness, draft status, and diff size — or test <strong>Connect Private Repo</strong> with a read-only PAT.
+            </div>
+          </div>
+
+          <div style="margin-top:auto;background:#E9F2FF;border:1px solid #B5D4FF;border-radius:6px;padding:12px 14px;font-size:12.5px;color:#091E42;line-height:1.45;">
+            <strong>Vendor:</strong> Yashveer Shukla · ODIN Systems<br/>
+            <strong>Support &amp; Docs:</strong> <code>desk@odinsystems.in</code> · <code>studio.odinsystems.in</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Opening / Closing Fullscreen Title Card (used strictly during video intro & outro) -->
+  <div class="title-overlay" id="title-overlay">
+    <div class="title-eyebrow" id="title-eyebrow">
+      <span>ATLASSIAN CODEGEIST 2026</span>
+      <span>•</span>
+      <span>BUILD WITH CONTEXT. SHIP WITH CONFIDENCE.</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px;margin-bottom:22px;">
+      <svg width="78" height="78" viewBox="0 0 144 144" fill="none" style="flex-shrink:0;box-shadow:0 12px 28px rgba(0,0,0,0.35);border-radius:18px;">
+        <rect width="144" height="144" rx="30" fill="#1C3A6B"/>
+        <circle cx="48" cy="36" r="14" stroke="#E6F0FF" stroke-width="10"/>
+        <circle cx="48" cy="108" r="14" stroke="#E6F0FF" stroke-width="10"/>
+        <path d="M48 50V94M48 58H86C91.5 58 96 62.5 96 68V82" stroke="#E6F0FF" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="98" cy="96" r="28" fill="#14A46D"/>
+        <path d="M86 96L94 104L111 87" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 class="title-h1" id="title-main" style="margin-bottom:0;">
+        PR Staleness &amp; Release Readiness Guard
+      </h1>
+    </div>
+    <p class="title-sub" id="title-sub">
+      Native Atlassian Forge Release Gate for Jira Cloud — turning scattered GitHub Pull Request merge conflicts, 48h+ branch staleness, draft blockers, and diff blast radius into one real-time shipping verdict.
+    </p>
+    <div class="title-pills" id="title-pills">
+      <div class="title-pill">Category: Apps for Software Teams</div>
+      <div class="title-pill">Bonus: Best Marketplace Published App</div>
+      <div class="title-pill">@forge/react Native UI Kit · nodejs22.x</div>
+      <div class="title-pill">@forge/kvs Encrypted Secret Vault</div>
+    </div>
+  </div>
+
+  <!-- Lower Third Chapter Indicator (Video Mode) -->
+  <div class="lower-third" id="lower-third">
+    <span class="lt-step" id="lt-step">01 / CONTEXT</span>
+    <span class="lt-text" id="lt-text">Automatic Multi-PR Discovery Across Jira Issue Description &amp; Comments</span>
+  </div>
+
+  <!-- Director Cursor & Click Ripple -->
+  <div class="click-ripple" id="click-ripple"></div>
+  <div class="director-cursor" id="director-cursor">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <path d="M4 2L23 13.5L14 15.8L18.5 24.5L14.8 26.2L10.3 17.5L4 22.5V2Z" fill="#091E42" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      'PAY-418': {
+        key: 'PAY-418',
+        summary: 'Q4 Multi-Currency Settlement Cutover & Webhook Idempotency Lock',
+        jiraStatus: 'IN RELEASE REVIEW',
+        jiraStatusClass: 'inreview',
+        hasTokenConfigured: false,
+        licenseActive: true,
+        descriptionHtml: `
+          <p>Final release gate tracking multi-currency ISO-4217 settlement batching, multi-gateway ledger cutover, and dead-letter webhook replay safety for <strong>v2.14.0-rc1</strong>.</p>
+          <p>Core Service PRs:<br/>
+            • Ledger Rounding: <a class="adf-pr-link" href="#">https://github.com/odin-cloud/ledger-core/pull/198</a><br/>
+            • Settlement Engine: <a class="adf-pr-link" href="#">https://github.com/odin-cloud/checkout-engine/pull/284</a>
+          </p>
+        `,
+        comments: [
+          {
+            initials: 'RK',
+            color: '#0055CC',
+            author: 'Rohan Kulkarni',
+            time: '2 hours ago',
+            html: `Added webhook replay signature PR and compliance reconciliation draft PR to this release cut:<br/>
+              <a class="adf-pr-link" href="#">https://github.com/odin-cloud/billing-webhooks/pull/112</a> &nbsp;
+              <a class="adf-pr-link" href="#">https://github.com/odin-cloud/audit-exporter/pull/77</a>`
+          }
+        ],
+        checks: [
+          {
+            id: 'odin-cloud/ledger-core#198',
+            url: 'https://github.com/odin-cloud/ledger-core/pull/198',
+            title: 'feat(fx): deterministic ISO-4217 minor-unit currency rounding',
+            author: 'ananya-sharma',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 6,
+            additions: 184,
+            deletions: 31,
+            updatedHoursAgo: 5,
+            isBlocking: false
+          },
+          {
+            id: 'odin-cloud/checkout-engine#284',
+            url: 'https://github.com/odin-cloud/checkout-engine/pull/284',
+            title: 'feat(settlement): atomic ledger batching & distributed retry lock',
+            author: 'yashveer-dev',
+            state: 'MERGE CONFLICT',
+            lozengeClass: 'removed-bold',
+            changedFiles: 14,
+            additions: 418,
+            deletions: 92,
+            updatedHoursAgo: 3,
+            isBlocking: true
+          },
+          {
+            id: 'odin-cloud/billing-webhooks#112',
+            url: 'https://github.com/odin-cloud/billing-webhooks/pull/112',
+            title: 'fix(webhooks): replay signature window & dead-letter queue backoff',
+            author: 'rohan-k',
+            state: 'STALE (64h)',
+            lozengeClass: 'moved-bold',
+            changedFiles: 9,
+            additions: 247,
+            deletions: 65,
+            updatedHoursAgo: 64,
+            isBlocking: true
+          },
+          {
+            id: 'odin-cloud/audit-exporter#77',
+            url: 'https://github.com/odin-cloud/audit-exporter/pull/77',
+            title: 'chore(compliance): daily settlement reconciliation CSV & checksum',
+            author: 'meera-patel',
+            state: 'DRAFT',
+            lozengeClass: 'inprogress-bold',
+            changedFiles: 4,
+            additions: 129,
+            deletions: 12,
+            updatedHoursAgo: 11,
+            isBlocking: true
+          }
+        ]
+      },
+
+      'PAY-419': {
+        key: 'PAY-419',
+        summary: 'Rotate Hardware Security Module (HSM) Tenant Signing Key Envelope',
+        jiraStatus: 'IN RELEASE REVIEW',
+        jiraStatusClass: 'inreview',
+        hasTokenConfigured: false,
+        licenseActive: true,
+        descriptionHtml: `
+          <p>Rotate production HSM key-wrapping envelope for enterprise settlement tenants prior to Q1 compliance audit. Linked private repository pull request:</p>
+          <p>• Private Vault Signer: <a class="adf-pr-link" href="#">https://github.com/odin-cloud/vault-signer-private/pull/43</a></p>
+        `,
+        comments: [
+          {
+            initials: 'AS',
+            color: '#1F845A',
+            author: 'Ananya Sharma',
+            time: '35 minutes ago',
+            html: `Note: <code>odin-cloud/vault-signer-private</code> is a private org repository — connect a fine-grained read-only GitHub PAT in the Forge panel if HTTP 404 appears.`
+          }
+        ],
+        checksUnauthenticated: [
+          {
+            id: 'odin-cloud/vault-signer-private#43',
+            url: 'https://github.com/odin-cloud/vault-signer-private/pull/43',
+            title: 'Unable to read PR (HTTP 404 — add GitHub token for private repos)',
+            author: null,
+            state: 'UNREACHABLE',
+            lozengeClass: 'removed-bold',
+            changedFiles: null,
+            additions: 0,
+            deletions: 0,
+            updatedHoursAgo: null,
+            isBlocking: true
+          }
+        ],
+        checksAuthenticated: [
+          {
+            id: 'odin-cloud/vault-signer-private#43',
+            url: 'https://github.com/odin-cloud/vault-signer-private/pull/43',
+            title: 'sec(hsm): rotate tenant AES-256-GCM signing key envelope & zero-downtime verifier',
+            author: 'yashveer-dev',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 5,
+            additions: 142,
+            deletions: 28,
+            updatedHoursAgo: 1,
+            isBlocking: false
+          }
+        ]
+      },
+
+      'PAY-418-GREEN': {
+        key: 'PAY-418',
+        summary: 'Q4 Multi-Currency Settlement Cutover & Webhook Idempotency Lock',
+        jiraStatus: 'READY FOR RELEASE ✓',
+        jiraStatusClass: 'ready',
+        hasTokenConfigured: true,
+        licenseActive: true,
+        descriptionHtml: `
+          <p>Final release gate tracking multi-currency ISO-4217 settlement batching, multi-gateway ledger cutover, and dead-letter webhook replay safety for <strong>v2.14.0-rc1</strong>.</p>
+          <p>Core Service PRs:<br/>
+            • Ledger Rounding: <a class="adf-pr-link" href="#">https://github.com/odin-cloud/ledger-core/pull/198</a><br/>
+            • Settlement Engine: <a class="adf-pr-link" href="#">https://github.com/odin-cloud/checkout-engine/pull/284</a>
+          </p>
+        `,
+        comments: [
+          {
+            initials: 'YS',
+            color: '#0055CC',
+            author: 'Yashveer Shukla',
+            time: 'Just now',
+            html: `Rebased <code>checkout-engine#284</code> cleanly onto main, completed peer reviews on <code>billing-webhooks#112</code>, and merged <code>audit-exporter#77</code>. Re-running Forge Release Readiness Guard!`
+          }
+        ],
+        checks: [
+          {
+            id: 'odin-cloud/ledger-core#198',
+            url: 'https://github.com/odin-cloud/ledger-core/pull/198',
+            title: 'feat(fx): deterministic ISO-4217 minor-unit currency rounding',
+            author: 'ananya-sharma',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 6,
+            additions: 184,
+            deletions: 31,
+            updatedHoursAgo: 5,
+            isBlocking: false
+          },
+          {
+            id: 'odin-cloud/checkout-engine#284',
+            url: 'https://github.com/odin-cloud/checkout-engine/pull/284',
+            title: 'feat(settlement): atomic ledger batching & distributed retry lock',
+            author: 'yashveer-dev',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 14,
+            additions: 424,
+            deletions: 95,
+            updatedHoursAgo: 0,
+            isBlocking: false
+          },
+          {
+            id: 'odin-cloud/billing-webhooks#112',
+            url: 'https://github.com/odin-cloud/billing-webhooks/pull/112',
+            title: 'fix(webhooks): replay signature window & dead-letter queue backoff',
+            author: 'rohan-k',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 9,
+            additions: 247,
+            deletions: 65,
+            updatedHoursAgo: 0,
+            isBlocking: false
+          },
+          {
+            id: 'odin-cloud/audit-exporter#77',
+            url: 'https://github.com/odin-cloud/audit-exporter/pull/77',
+            title: 'chore(compliance): daily settlement reconciliation CSV & checksum',
+            author: 'meera-patel',
+            state: 'MERGED',
+            lozengeClass: 'success-bold',
+            changedFiles: 4,
+            additions: 129,
+            deletions: 12,
+            updatedHoursAgo: 0,
+            isBlocking: false
+          }
+        ]
+      }
+    };
+
+    let state = {
+      scenarioId: 'PAY-418',
+      loading: false,
+      showTokenBox: false,
+      tokenInput: '',
+      tokenSavedMsg: '',
+      privateTokenSaved: false,
+      focusedPrIndex: -1,
+      panelHighlight: false,
+      licenseBannerVisible: true
+    };
+
+    function renderForgePanel() {
+      const root = document.getElementById('forge-uikit-root');
+      const shell = document.getElementById('forge-panel-shell');
+      shell.classList.toggle('highlight-ring', Boolean(state.panelHighlight));
+
+      if (state.loading) {
+        root.innerHTML = `
+          <div class="uikit-spinner-row">
+            <div class="uikit-spinner"></div>
+            <span>Auditing linked GitHub Pull Requests...</span>
+          </div>
+        `;
+        return;
+      }
+
+      const sc = SCENARIOS[state.scenarioId] || SCENARIOS['PAY-418'];
+      let checks = sc.checks || [];
+      let hasToken = sc.hasTokenConfigured || state.privateTokenSaved;
+
+      if (state.scenarioId === 'PAY-419') {
+        checks = state.privateTokenSaved ? sc.checksAuthenticated : sc.checksUnauthenticated;
+      }
+
+      const blockingCount = checks.filter((c) => c.isBlocking).length;
+      const releaseReady = checks.length > 0 && blockingCount === 0;
+
+      let headerLozenge = `<span class="uikit-lozenge default">NO LINKED PRS</span>`;
+      if (checks.length > 0) {
+        if (releaseReady) {
+          headerLozenge = `<span class="uikit-lozenge success-bold" id="release-verdict-lozenge">READY TO RELEASE</span>`;
+        } else {
+          headerLozenge = `<span class="uikit-lozenge removed-bold" id="release-verdict-lozenge">${blockingCount} BLOCKING PR(S)</span>`;
+        }
+      }
+
+      const tokenBtnLabel = hasToken ? 'Private Repo Token ✓' : 'Connect Private Repo';
+
+      const tokenBoxHtml = state.showTokenBox ? `
+        <div class="uikit-token-box" id="uikit-token-box">
+          <div style="font-size:13.5px;color:var(--ds-text);">
+            Optional: Save a fine-grained read-only GitHub PAT in encrypted Forge Secret Storage for private repos.
+          </div>
+          <input
+            id="uikit-token-input"
+            class="uikit-textfield ${state.tokenInput ? 'focused' : ''}"
+            type="text"
+            placeholder="github_pat_..."
+            value="${state.tokenInput.replace(/"/g, '&quot;')}"
+            oninput="state.tokenInput = this.value"
+          />
+          <div class="uikit-inline">
+            <button class="uikit-btn primary" id="btn-save-token" onclick="handleSaveToken()">Save Encrypted Token</button>
+            ${state.tokenSavedMsg ? `<span style="font-size:13px;color:#1F845A;font-weight:600;">${state.tokenSavedMsg}</span>` : ''}
+          </div>
+        </div>
+      ` : (state.tokenSavedMsg ? `
+        <div style="font-size:12.5px;color:#1F845A;font-weight:600;background:#DCFFF1;padding:6px 10px;border-radius:4px;width:fit-content;">
+          ✓ ${state.tokenSavedMsg}
+        </div>
+      ` : '');
+
+      const rowsHtml = checks.length === 0 ? `
+        <div style="font-size:13.5px;color:var(--ds-text-subtle);">
+          Paste any GitHub Pull Request URL (<code>https://github.com/org/repo/pull/123</code>) in this Jira issue description or comments to track staleness, merge conflicts, and diff size.
+        </div>
+      ` : `
+        <div class="uikit-pr-list">
+          ${checks.map((pr, idx) => `
+            <div class="uikit-pr-box ${state.focusedPrIndex === idx ? 'focused-row' : ''}" id="pr-row-${idx}">
+              <div class="uikit-inline-between">
+                <a class="uikit-link" href="${pr.url}" target="_blank" rel="noreferrer">${pr.id} — ${pr.title}</a>
+                <span class="uikit-lozenge ${pr.lozengeClass}">${pr.state}</span>
+              </div>
+              <div class="uikit-inline-150">
+                ${pr.author ? `<span class="uikit-meta-text">@${pr.author}</span>` : ''}
+                ${typeof pr.changedFiles === 'number' ? `<span class="uikit-badge">${pr.changedFiles} files (+${pr.additions} / -${pr.deletions})</span>` : ''}
+                ${pr.updatedHoursAgo !== null ? `<span class="uikit-meta-text">Updated ${pr.updatedHoursAgo === 0 ? 'just now' : pr.updatedHoursAgo + 'h ago'}</span>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      root.innerHTML = `
+        <div class="uikit-inline-between">
+          <div class="uikit-inline">
+            <h4 class="uikit-h4">Release Readiness</h4>
+            ${headerLozenge}
+          </div>
+          <div class="uikit-inline">
+            <button class="uikit-btn subtle" id="btn-refresh-guard" onclick="triggerRefresh()">Refresh</button>
+            <button class="uikit-btn subtle ${state.showTokenBox ? 'active-btn' : ''}" id="btn-connect-token" onclick="toggleTokenBox()">${tokenBtnLabel}</button>
+          </div>
+        </div>
+        ${tokenBoxHtml}
+        ${rowsHtml}
+      `;
+
+      document.getElementById('detail-pr-count').textContent = `${checks.length} GitHub PR${checks.length === 1 ? '' : 's'} discovered`;
+      document.getElementById('detail-kvs-state').textContent = hasToken ? 'github_pat Stored ✓' : '@forge/kvs Ready';
+    }
+
+    function selectScenario(id, opts = {}) {
+      document.querySelectorAll('.side-item').forEach((el) => el.classList.remove('active'));
+      const archView = document.getElementById('arch-view-container');
+      const issueView = document.getElementById('issue-view-container');
+
+      if (id === 'ARCH') {
+        document.getElementById('nav-arch-side').classList.add('active');
+        issueView.style.display = 'none';
+        archView.classList.add('visible');
+        return;
+      }
+
+      archView.classList.remove('visible');
+      issueView.style.display = 'grid';
+
+      state.scenarioId = id;
+      state.focusedPrIndex = -1;
+      if (!opts.preserveTokenState) {
+        state.showTokenBox = false;
+        state.tokenInput = '';
+        state.tokenSavedMsg = '';
+        state.privateTokenSaved = (id === 'PAY-418-GREEN');
+      }
+
+      if (id === 'PAY-418') document.getElementById('nav-pay-418').classList.add('active');
+      if (id === 'PAY-419') document.getElementById('nav-pay-419').classList.add('active');
+      if (id === 'PAY-418-GREEN') document.getElementById('nav-pay-422').classList.add('active');
+
+      const sc = SCENARIOS[id];
+      document.getElementById('crumb-key').textContent = sc.key;
+      document.getElementById('issue-summary').textContent = sc.summary;
+      document.getElementById('issue-description').innerHTML = sc.descriptionHtml;
+
+      const statusBtn = document.getElementById('jira-status-btn');
+      statusBtn.className = `jira-status-select ${sc.jiraStatusClass}`;
+      document.getElementById('jira-status-label').textContent = sc.jiraStatus;
+
+      const commentsEl = document.getElementById('issue-comments');
+      commentsEl.innerHTML = sc.comments.map((c) => `
+        <div class="comment-item">
+          <div class="avatar-circle" style="background:${c.color};flex-shrink:0;">${c.initials}</div>
+          <div class="comment-body">
+            <div><span class="comment-author">${c.author}</span><span class="comment-time">${c.time}</span></div>
+            <div style="margin-top:4px;color:var(--ds-text);">${c.html}</div>
+          </div>
+        </div>
+      `).join('');
+
+      renderForgePanel();
+    }
+
+    function toggleTokenBox() {
+      state.showTokenBox = !state.showTokenBox;
+      renderForgePanel();
+    }
+
+    function handleSaveToken() {
+      state.privateTokenSaved = Boolean(state.tokenInput.trim());
+      state.tokenInput = '';
+      state.tokenSavedMsg = state.privateTokenSaved
+        ? 'Token saved in encrypted Forge storage.'
+        : 'Token removed from Forge storage.';
+      state.showTokenBox = false;
+      state.loading = true;
+      renderForgePanel();
+      setTimeout(() => {
+        state.loading = false;
+        if (state.scenarioId === 'PAY-419' && state.privateTokenSaved) {
+          document.getElementById('nav-badge-419').textContent = 'Ready';
+          document.getElementById('nav-badge-419').className = 'side-badge green';
+        }
+        renderForgePanel();
+      }, 380);
+    }
+
+    function triggerRefresh() {
+      state.loading = true;
+      renderForgePanel();
+      setTimeout(() => {
+        state.loading = false;
+        renderForgePanel();
+      }, 380);
+    }
+
+    function toggleJiraStatus() {
+      const btn = document.getElementById('jira-status-btn');
+      const lbl = document.getElementById('jira-status-label');
+      if (btn.classList.contains('inreview')) {
+        btn.className = 'jira-status-select ready';
+        lbl.textContent = 'READY FOR RELEASE ✓';
+      } else {
+        btn.className = 'jira-status-select inreview';
+        lbl.textContent = 'IN RELEASE REVIEW';
+      }
+    }
+
+    function toggleLicensePreview() {
+      state.licenseBannerVisible = !state.licenseBannerVisible;
+      const box = document.getElementById('license-preview-box');
+      if (state.licenseBannerVisible) {
+        box.innerHTML = `
+          <div class="uikit-section-message">
+            <div style="font-size:18px;">⚠️</div>
+            <div>
+              <div class="uikit-section-message-title">Active Marketplace License Required</div>
+              <div class="uikit-section-message-body">
+                Start a free 30-day trial of PR Staleness &amp; Release Readiness Guard in Atlassian Administration to unlock automated PR merge-conflict &amp; 48h staleness checks.
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div style="background:#DCFFF1;border-left:4px solid #1F845A;border-radius:4px;padding:14px 16px;font-size:13.5px;color:#172B4D;">
+            <strong>✓ Active Marketplace License Detected (<code>license.isActive === true</code>)</strong><br/>
+            Full multi-PR staleness (&gt;=48h), merge-conflict detection, and encrypted <code>@forge/kvs</code> vault unlocked for all project users.
+          </div>
+        `;
+      }
+    }
+
+    /* ========================================================================
+       DETERMINISTIC SCREENSHOT & 30FPS VIDEO DIRECTOR API
+       ======================================================================== */
+    window.configureScreenshotState = function(mode) {
+      document.getElementById('title-overlay').classList.remove('visible');
+      document.getElementById('lower-third').classList.remove('visible');
+      document.getElementById('director-cursor').classList.remove('visible');
+
+      if (mode === 'shot1-blocked') {
+        state.loading = false;
+        state.panelHighlight = true;
+        selectScenario('PAY-418');
+        state.focusedPrIndex = 1;
+        renderForgePanel();
+      } else if (mode === 'shot2-vault') {
+        selectScenario('PAY-419');
+        state.panelHighlight = true;
+        state.showTokenBox = true;
+        state.tokenInput = 'github_pat_11BHW7Q0A0f9xK2mReadOnlyPullRequestsVault';
+        state.tokenSavedMsg = 'Encrypted via @forge/kvs kvs.setSecret("github_pat")';
+        renderForgePanel();
+      } else if (mode === 'shot3-ready') {
+        selectScenario('PAY-418-GREEN');
+        state.panelHighlight = true;
+        state.tokenSavedMsg = 'All 4 linked GitHub PRs verified MERGED via api.github.com';
+        renderForgePanel();
+      } else if (mode === 'shot4-arch') {
+        selectScenario('ARCH');
+      }
+    };
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    window.setDirectorVisuals = function(cfg) {
+      const titleEl = document.getElementById('title-overlay');
+      const ltEl = document.getElementById('lower-third');
+      const curEl = document.getElementById('director-cursor');
+      const ripEl = document.getElementById('click-ripple');
+
+      // Title card
+      if (cfg.titleCard) {
+        titleEl.classList.add('visible');
+        titleEl.style.opacity = String(cfg.titleOpacity ?? 1);
+        if (cfg.titleEyebrow) document.getElementById('title-eyebrow').innerHTML = cfg.titleEyebrow;
+        if (cfg.titleMain) document.getElementById('title-main').textContent = cfg.titleMain;
+        if (cfg.titleSub) document.getElementById('title-sub').textContent = cfg.titleSub;
+      } else {
+        titleEl.classList.remove('visible');
+      }
+
+      // Lower third
+      if (cfg.chapterStep && cfg.chapterText) {
+        ltEl.classList.add('visible');
+        document.getElementById('lt-step').textContent = cfg.chapterStep;
+        document.getElementById('lt-text').textContent = cfg.chapterText;
+      } else {
+        ltEl.classList.remove('visible');
+      }
+
+      // Cursor
+      if (typeof cfg.cursorX === 'number' && typeof cfg.cursorY === 'number' && !cfg.hideCursor) {
+        curEl.classList.add('visible');
+        curEl.style.left = `${cfg.cursorX}px`;
+        curEl.style.top = `${cfg.cursorY}px`;
+      } else {
+        curEl.classList.remove('visible');
+      }
+
+      // Click ripple (0..1 progress)
+      if (typeof cfg.rippleProgress === 'number' && cfg.rippleProgress >= 0 && cfg.rippleProgress <= 1) {
+        ripEl.style.left = `${cfg.cursorX}px`;
+        ripEl.style.top = `${cfg.cursorY}px`;
+        const scale = 0.35 + cfg.rippleProgress * 1.35;
+        const alpha = 1 - cfg.rippleProgress;
+        ripEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        ripEl.style.opacity = String(alpha);
+      } else {
+        ripEl.style.opacity = '0';
+      }
+
+      // Spinner rotation deterministic override if needed
+      const spinners = document.querySelectorAll('.uikit-spinner');
+      if (spinners.length > 0 && typeof cfg.spinnerDeg === 'number') {
+        spinners.forEach((s) => {
+          s.style.animation = 'none';
+          s.style.transform = `rotate(${cfg.spinnerDeg}deg)`;
+        });
+      }
+    };
+
+    // Initialize default view
+    selectScenario('PAY-418');
+  </script>
+</body>
+</html>

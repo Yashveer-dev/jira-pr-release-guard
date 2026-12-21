@@ -1,0 +1,107 @@
+modules:
+  jira:issuePanel:
+    - key: pr-release-readiness-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: PR Staleness & Release Readiness Guard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: release-readiness-agent
+      name: Release Readiness Guard
+      description: Audits linked GitHub Pull Requests across Jira issues and sprints
+        for merge conflicts, 48h+ staleness, draft blockers, and diff blast
+        radius.
+      prompt: |
+        You are the Release Readiness Guard, an expert software release engineering teammate inside Jira Cloud.
+        You help engineering leads, developers, and release managers verify whether Jira issues or entire sprints/projects are truly safe to ship.
+
+        You can assist with two core jobs:
+        ---
+        A. Auditing a single Jira issue's release readiness
+        1. Invoke the audit-issue-release-readiness action with the user's requested Jira issueKey (or the active Jira issue context).
+        2. Report the overall release gate verdict clearly using status indicators:
+           - 🟢 READY TO RELEASE when all linked GitHub Pull Requests are MERGED.
+           - 🔴 BLOCKING PR(S) when any PR has a MERGE CONFLICT, STALE (48h+), DRAFT, OPEN, or UNREACHABLE status.
+           - ⚪ NO LINKED PRS when no GitHub PR URLs are present in the issue description or comments.
+        3. List every linked PR with its repo#number, state, @author, diff blast radius (files, +additions/-deletions), and exact remediation advice.
+        ---
+        B. Scanning a Jira project for release-blocking Pull Requests
+        1. Invoke the scan-project-release-blockers action with the requested Jira projectKey.
+        2. Summarize which open/in-review Jira issues in that project have blocking GitHub Pull Requests (merge conflicts, >=48h staleness, or drafts) and prioritize which PRs the team must unblock first before cutting a release.
+      conversationStarters:
+        - Is this Jira issue ready to release?
+        - Audit all linked GitHub PRs on this ticket for merge conflicts or 48h
+          staleness
+        - Scan our Jira project for tickets blocked by stale or conflicting PRs
+      actions:
+        - audit-issue-release-readiness
+        - scan-project-release-blockers
+  rovo:mcp:
+    - key: release-guard-mcp
+      name: Release Readiness MCP
+      tools:
+        - audit-issue-release-readiness
+        - scan-project-release-blockers
+  action:
+    - key: audit-issue-release-readiness
+      name: Audit Jira issue PR release readiness
+      function: auditIssueAction
+      actionVerb: GET
+      description: >
+        Extracts all GitHub Pull Request URLs from a Jira issue's description
+        and comments and audits each PR live against GitHub for merge conflicts,
+        48h+ staleness, draft status, and diff blast radius.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key to audit for release readiness, for example
+            PROJ-123.
+    - key: scan-project-release-blockers
+      name: Scan Jira project for PR release blockers
+      function: scanProjectAction
+      actionVerb: GET
+      description: >
+        Scans recent issues in a Jira project for linked GitHub Pull Requests
+        and identifies tickets blocked by merge conflicts, 48h+ stale open
+        branches, or draft PRs.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to scan for PR release blockers, for example
+            ENG or REL.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: auditIssueAction
+      handler: index.auditIssueAction
+    - key: scanProjectAction
+      handler: index.scanProjectAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - address: api.github.com
+app:
+  rovo:
+    tag: relguard
+    description: Audit Jira issues and sprints for GitHub PR merge conflicts and 48h
+      staleness
+    keywords:
+      - release-readiness
+      - github-pr
+      - jira-triage
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/07bb8e28-0154-4083-b3a1-5e902f139040

@@ -1,0 +1,44 @@
+{
+  "totalDuration": 135.974,
+  "fps": 30,
+  "totalFrames": 4079,
+  "masteredWav": "C:\\Users\\yashv\\AppData\\Local\\Temp\\opencode\\codegeist2026_audio\\voiceover_mastered_14lufs.wav",
+  "scenes": [
+    {
+      "id": "scene1_intro",
+      "tStart": 0.35,
+      "tEnd": 23.794,
+      "duration": 23.444
+    },
+    {
+      "id": "scene2_discovery",
+      "tStart": 24.144,
+      "tEnd": 44.923,
+      "duration": 20.779
+    },
+    {
+      "id": "scene3_blockers",
+      "tStart": 45.273,
+      "tEnd": 68.294,
+      "duration": 23.021
+    },
+    {
+      "id": "scene4_vault",
+      "tStart": 68.644,
+      "tEnd": 94.183,
+      "duration": 25.539
+    },
+    {
+      "id": "scene5_remediation",
+      "tStart": 94.533,
+      "tEnd": 113.361,
+      "duration": 18.828
+    },
+    {
+      "id": "scene6_marketplace",
+      "tStart": 113.711,
+      "tEnd": 134.974,
+      "duration": 21.263
+    }
+  ]
+}
